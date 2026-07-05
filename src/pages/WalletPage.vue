@@ -532,6 +532,7 @@ onMounted(async () => {
 })
 
 const recargarSaldo = async () => {
+  if (recargando.value) return
   recargando.value = true
   try {
     await walletStore.recargar({ ...recarga.value })
@@ -548,6 +549,7 @@ const recargarSaldo = async () => {
 }
 
 const retirarSaldo = async () => {
+  if (retirando.value) return
   retirando.value = true
   try {
     await retiroService.solicitar({
