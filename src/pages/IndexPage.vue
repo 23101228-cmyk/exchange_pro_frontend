@@ -121,7 +121,7 @@
             class="activity-row"
             @click="$router.push(`/transacciones/${trx.idTransaccion}`)"
           >
-            <div class="activity-row__code font-mono">{{ trx.codigo }}</div>
+            <div class="activity-row__code">{{ getTrxTypeLabel(trx) }}</div>
             <q-badge :color="estadoColor(trx.estado)" rounded class="badge-sm">
               {{ trx.estado }}
             </q-badge>
@@ -234,6 +234,12 @@ function estadoColor(estado) {
     EN_DISPUTA: 'accent'
   }
   return map[estado] || 'grey'
+}
+
+const getTrxTypeLabel = (trx) => {
+  const isComprador = trx.compradorId === authStore.user?.idUsuario
+  const moneda = trx.monedaEntregaCode || 'divisas'
+  return isComprador ? `Compra de ${moneda}` : `Venta de ${moneda}`
 }
 
 onMounted(async () => {
