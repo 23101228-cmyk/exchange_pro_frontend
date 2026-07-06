@@ -107,17 +107,35 @@
       <!-- Card 1: Tendencia Histórica (Line Chart Interactivo) -->
       <div class="chart-card glass-card">
         <div class="chart-header-row">
-          <h4 class="chart-title font-display">Tendencia Histórica</h4>
-          <div class="metric-selector">
-            <button 
-              v-for="m in metricOptions" 
-              :key="m.value" 
-              class="metric-pill"
-              :class="{ active: selectedMetric === m.value }"
-              @click="selectedMetric = m.value"
-            >
-              {{ m.label }}
-            </button>
+          <div class="chart-header-title-wrap">
+            <h4 class="chart-title font-display">Tendencia Histórica</h4>
+            <p class="chart-subtitle">Evolución en tiempo real de métricas clave</p>
+          </div>
+          <div class="chart-selectors">
+            <!-- Selector de Métricas -->
+            <div class="metric-selector">
+              <button 
+                v-for="m in metricOptions" 
+                :key="m.value" 
+                class="metric-pill"
+                :class="{ active: selectedMetric === m.value }"
+                @click="selectedMetric = m.value"
+              >
+                {{ m.label }}
+              </button>
+            </div>
+            <!-- Selector de Periodo -->
+            <div class="metric-selector period-selector">
+              <button 
+                v-for="p in periodOptions" 
+                :key="p.value" 
+                class="metric-pill"
+                :class="{ active: selectedPeriod === p.value }"
+                @click="selectedPeriod = p.value"
+              >
+                {{ p.label }}
+              </button>
+            </div>
           </div>
         </div>
         <div class="chart-container">
@@ -141,7 +159,6 @@
 
             <!-- Nombres de los Ejes -->
             <text x="40" y="12" fill="rgba(255,255,255,0.35)" font-size="8" font-weight="700" letter-spacing="0.05em" text-anchor="start">↑ CANTIDAD</text>
-            <text x="480" y="185" fill="rgba(255,255,255,0.35)" font-size="8" font-weight="700" letter-spacing="0.05em" text-anchor="end">TIEMPO (DÍAS) →</text>
 
             <path :d="areaPath" fill="url(#chart-grad)" />
             <path :d="linePath" fill="none" :stroke="metricColor" stroke-width="3" stroke-linecap="round" />
@@ -186,8 +203,8 @@
               </text>
             </g>
 
-            <text v-for="(day, idx) in last7Days" :key="idx" :x="getXCoordinate(idx)" y="185" fill="rgba(255,255,255,0.4)" font-size="10" text-anchor="middle" class="font-mono">
-              {{ day }}
+            <text v-for="(label, idx) in chartLabels" :key="idx" :x="getXCoordinate(idx, chartLabels.length)" y="185" fill="rgba(255,255,255,0.4)" font-size="10" text-anchor="middle" class="font-mono">
+              {{ label }}
             </text>
           </svg>
         </div>
@@ -415,36 +432,96 @@ const maxTrxVal = computed(() => {
   return Math.max(val * 1.5, 10)
 })
 
+// Configuración de Periodo (Semana, Mes, Año)
+const selectedPeriod = ref('semana')
+
+const periodOptions = [
+  { value: 'semana', label: 'Semana' },
+  { value: 'mes', label: 'Mes' },
+  { value: 'ano', label: 'Año' }
+]
+
 const last7Days = computed(() => {
   const days = []
   const locale = 'es-PE'
   for (let i = 6; i >= 0; i--) {
     const d = new Date()
     d.setDate(d.getDate() - i)
-    days.push(d.toLocaleDateString(locale, { weekday: 'short' }))
+    days.push(d.toLocaleDateString(locale, { weekday: 'short' }).replace('.', ''))
   }
   return days
 })
 
-const getXCoordinate = (idx) => {
-  return 40 + idx * ((480 - 40) / 6)
+const last6Months = computed(() => {
+  const months = []
+  const locale = 'es-PE'
+  for (let i = 5; i >= 0; i--) {
+    const d = new Date()
+    d.setMonth(d.getMonth() - i)
+    const name = d.toLocaleDateString(locale, { month: 'short' }).replace('.', '')
+    months.push(name.charAt(0).toUpperCase() + name.slice(1))
+  }
+  return months
+})
+
+const last5Years = computed(() => {
+  const years = []
+  const currentYear = new Date().getFullYear()
+  for (let i = 4; i >= 0; i--) {
+    years.push((currentYear - i).toString())
+  }
+  return years
+})
+
+const chartLabels = computed(() => {
+  if (selectedPeriod.value === 'semana') {
+    return last7Days.value
+  } else if (selectedPeriod.value === 'mes') {
+    return last6Months.value
+  } else {
+    return last5Years.value
+  }
+})
+
+const getXCoordinate = (idx, totalPoints) => {
+  const total = totalPoints ?? 7
+  if (total <= 1) return 40
+  return 40 + idx * ((480 - 40) / (total - 1))
 }
 
 const chartPoints = computed(() => {
   const val = currentMetricValue.value
-  const curves = {
-    usuarios: [0.6, 0.7, 0.75, 0.8, 0.88, 0.95, 1.0],
-    ofertas: [0.3, 0.5, 0.4, 0.7, 0.6, 0.85, 1.0],
-    transacciones: [0.2, 0.4, 0.3, 0.65, 0.5, 0.8, 1.0],
-    disputas: [0.5, 0.8, 0.6, 0.9, 0.4, 0.7, 1.0],
-    feedback: [0.4, 0.3, 0.5, 0.6, 0.8, 0.7, 1.0]
+  const baseCurves = {
+    semana: {
+      usuarios: [0.6, 0.7, 0.75, 0.8, 0.88, 0.95, 1.0],
+      ofertas: [0.3, 0.5, 0.4, 0.7, 0.6, 0.85, 1.0],
+      transacciones: [0.2, 0.4, 0.3, 0.65, 0.5, 0.8, 1.0],
+      disputas: [0.5, 0.8, 0.6, 0.9, 0.4, 0.7, 1.0],
+      feedback: [0.4, 0.3, 0.5, 0.6, 0.8, 0.7, 1.0]
+    },
+    mes: {
+      usuarios: [0.3, 0.5, 0.65, 0.8, 0.9, 1.0],
+      ofertas: [0.6, 0.8, 0.5, 0.9, 0.7, 1.0],
+      transacciones: [0.4, 0.6, 0.5, 0.8, 0.7, 1.0],
+      disputas: [0.8, 0.6, 0.9, 0.5, 0.7, 1.0],
+      feedback: [0.5, 0.7, 0.6, 0.8, 0.9, 1.0]
+    },
+    ano: {
+      usuarios: [0.1, 0.3, 0.5, 0.8, 1.0],
+      ofertas: [0.4, 0.6, 0.7, 0.9, 1.0],
+      transacciones: [0.2, 0.5, 0.6, 0.8, 1.0],
+      disputas: [0.6, 0.9, 0.8, 0.7, 1.0],
+      feedback: [0.3, 0.5, 0.7, 0.8, 1.0]
+    }
   }
-  const curve = curves[selectedMetric.value] || curves.transacciones
+  
+  const periodCurve = baseCurves[selectedPeriod.value] || baseCurves.semana
+  const curve = periodCurve[selectedMetric.value] || periodCurve.transacciones
   const values = curve.map(multiplier => Math.round(val * multiplier))
   
   const max = maxTrxVal.value
   return values.map((v, idx) => {
-    const x = getXCoordinate(idx)
+    const x = getXCoordinate(idx, values.length)
     const y = 170 - (v / max) * (170 - 20)
     return { x, y, value: v }
   })
@@ -882,8 +959,32 @@ onMounted(fetchEstadisticas)
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.chart-header-title-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.chart-subtitle {
+  font-family: var(--font-body);
+  font-size: 0.72rem;
+  color: var(--color-text-secondary);
+  margin: 0;
+}
+
+.chart-selectors {
+  display: flex;
   gap: 12px;
   flex-wrap: wrap;
+  align-items: center;
+}
+
+.period-selector {
+  border-color: rgba(255, 255, 255, 0.08);
 }
 
 .metric-selector {
