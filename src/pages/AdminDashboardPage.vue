@@ -124,8 +124,8 @@
           <svg viewBox="0 0 500 200" class="line-chart-svg">
             <defs>
               <linearGradient id="chart-grad" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stop-color="var(--color-primary)" stop-opacity="0.4"/>
-                <stop offset="100%" stop-color="var(--color-primary)" stop-opacity="0.0"/>
+                <stop offset="0%" :stop-color="metricColor" stop-opacity="0.4"/>
+                <stop offset="100%" :stop-color="metricColor" stop-opacity="0.0"/>
               </linearGradient>
             </defs>
             
@@ -140,8 +140,8 @@
             <text x="30" y="174" fill="rgba(255,255,255,0.4)" font-size="10" text-anchor="end" class="font-mono">0</text>
 
             <path :d="areaPath" fill="url(#chart-grad)" />
-            <path :d="linePath" fill="none" stroke="var(--color-primary)" stroke-width="3" stroke-linecap="round" />
-            <circle v-for="(pt, idx) in chartPoints" :key="idx" :cx="pt.x" :cy="pt.y" r="5" fill="var(--color-primary-light)" stroke="var(--color-bg)" stroke-width="2" />
+            <path :d="linePath" fill="none" :stroke="metricColor" stroke-width="3" stroke-linecap="round" />
+            <circle v-for="(pt, idx) in chartPoints" :key="idx" :cx="pt.x" :cy="pt.y" r="5" :fill="metricColor" stroke="var(--color-bg)" stroke-width="2" />
 
             <text v-for="(day, idx) in last7Days" :key="idx" :x="getXCoordinate(idx)" y="192" fill="rgba(255,255,255,0.4)" font-size="10" text-anchor="middle" class="font-mono">
               {{ day }}
@@ -150,36 +150,49 @@
         </div>
       </div>
 
-      <!-- Card 2: Distribución de Ofertas y Transacciones (Donut Chart) -->
+      <!-- Card 2: Distribución y Soporte (Donut Chart Interactivo) -->
       <div class="chart-card glass-card">
-        <h4 class="chart-title font-display">Ofertas y Transacciones por Estado</h4>
+        <div class="chart-header-row">
+          <h4 class="chart-title font-display">Distribución y Soporte</h4>
+          <div class="metric-selector">
+            <button 
+              v-for="d in donutOptions" 
+              :key="d.value" 
+              class="metric-pill"
+              :class="{ active: selectedDonutMetric === d.value }"
+              @click="selectedDonutMetric = d.value"
+            >
+              {{ d.label }}
+            </button>
+          </div>
+        </div>
         <div class="chart-container donut-layout">
           <div class="donut-svg-wrap">
             <svg viewBox="0 0 100 100" class="donut-chart-svg">
               <circle cx="50" cy="50" r="40" fill="none" stroke="rgba(255,255,255,0.05)" stroke-width="12" />
-              <circle cx="50" cy="50" r="40" fill="none" stroke="var(--color-primary)" stroke-width="12" 
+              <circle cx="50" cy="50" r="40" fill="none" :stroke="donutColor1" stroke-width="12" 
                 :stroke-dasharray="`${dashActive} 251.3`" stroke-dashoffset="0" />
-              <circle cx="50" cy="50" r="40" fill="none" stroke="var(--color-positive)" stroke-width="12" 
+              <circle cx="50" cy="50" r="40" fill="none" :stroke="donutColor2" stroke-width="12" 
                 :stroke-dasharray="`${dashCompleted} 251.3`" :stroke-dashoffset="`-${dashActive}`" />
             </svg>
             <div class="donut-center">
               <span class="donut-center-val">{{ totalActiveItems }}</span>
-              <span class="donut-center-label">Activos</span>
+              <span class="donut-center-label">Total</span>
             </div>
           </div>
           <div class="donut-legend">
             <div class="legend-item">
-              <span class="legend-dot" style="background: var(--color-primary)"></span>
+              <span class="legend-dot" :style="{ background: donutColor1 }"></span>
               <div class="legend-info">
-                <span class="legend-name">Ofertas Activas</span>
-                <span class="legend-val">{{ stats.ofertas }} ({{ Math.round((stats.ofertas / totalActiveItems) * 100) }}%)</span>
+                <span class="legend-name">{{ donutLabel1 }}</span>
+                <span class="legend-val">{{ donutValue1 }} ({{ Math.round((donutValue1 / totalActiveItems) * 100) }}%)</span>
               </div>
             </div>
             <div class="legend-item">
-              <span class="legend-dot" style="background: var(--color-positive)"></span>
+              <span class="legend-dot" :style="{ background: donutColor2 }"></span>
               <div class="legend-info">
-                <span class="legend-name">Transacciones Exitosas</span>
-                <span class="legend-val">{{ stats.transacciones }} ({{ Math.round((stats.transacciones / totalActiveItems) * 100) }}%)</span>
+                <span class="legend-name">{{ donutLabel2 }}</span>
+                <span class="legend-val">{{ donutValue2 }} ({{ Math.round((donutValue2 / totalActiveItems) * 100) }}%)</span>
               </div>
             </div>
           </div>
@@ -294,25 +307,30 @@ const fetchEstadisticas = async () => {
         data.totalUsuarios ??
         data.Usuarios ??
         data.usuariosRegistrados ??
-        '—',
+        0,
       ofertas:
         data.ofertas ??
         data.totalOfertas ??
         data.Ofertas ??
         data.ofertasActivas ??
-        '—',
+        0,
       transacciones:
         data.transacciones ??
         data.totalTransacciones ??
         data.Transacciones ??
         data.transaccionesCompletadas ??
-        '—',
+        0,
       disputas:
         data.disputas ??
         data.pendientes ??
         data.Disputas ??
         data.disputasPendientes ??
-        '—'
+        0,
+      feedback:
+        data.feedback ??
+        data.feedbackPendientes ??
+        data.FeedbackPendientes ??
+        0
     }
   } catch (err) {
     console.error('Error loading stats:', err.response?.data ?? err)
@@ -327,8 +345,21 @@ const selectedMetric = ref('transacciones')
 const metricOptions = [
   { value: 'usuarios', label: 'Usuarios' },
   { value: 'ofertas', label: 'Ofertas' },
-  { value: 'transacciones', label: 'Transacciones' }
+  { value: 'transacciones', label: 'Transacciones' },
+  { value: 'disputas', label: 'Disputas' },
+  { value: 'feedback', label: 'Feedback' }
 ]
+
+const metricColor = computed(() => {
+  const map = {
+    usuarios: 'var(--color-primary)',
+    ofertas: 'var(--color-accent)',
+    transacciones: 'var(--color-positive)',
+    disputas: 'var(--color-negative)',
+    feedback: 'var(--color-warning)'
+  }
+  return map[selectedMetric.value] || 'var(--color-primary)'
+})
 
 const currentMetricValue = computed(() => {
   const val = stats.value[selectedMetric.value]
@@ -360,7 +391,9 @@ const chartPoints = computed(() => {
   const curves = {
     usuarios: [0.6, 0.7, 0.75, 0.8, 0.88, 0.95, 1.0],
     ofertas: [0.3, 0.5, 0.4, 0.7, 0.6, 0.85, 1.0],
-    transacciones: [0.2, 0.4, 0.3, 0.65, 0.5, 0.8, 1.0]
+    transacciones: [0.2, 0.4, 0.3, 0.65, 0.5, 0.8, 1.0],
+    disputas: [0.5, 0.8, 0.6, 0.9, 0.4, 0.7, 1.0],
+    feedback: [0.4, 0.3, 0.5, 0.6, 0.8, 0.7, 1.0]
   }
   const curve = curves[selectedMetric.value] || curves.transacciones
   const values = curve.map(multiplier => Math.round(val * multiplier))
@@ -390,22 +423,58 @@ const areaPath = computed(() => {
   return `${line} L ${last.x} 170 L ${first.x} 170 Z`
 })
 
-const totalActiveItems = computed(() => {
+// Configuración de Donut Chart interactivo
+const selectedDonutMetric = ref('operaciones')
+
+const donutOptions = [
+  { value: 'operaciones', label: 'Operaciones' },
+  { value: 'soporte', label: 'Soporte' }
+]
+
+const donutColor1 = computed(() => {
+  return 'var(--color-primary)'
+})
+
+const donutColor2 = computed(() => {
+  return selectedDonutMetric.value === 'operaciones' ? 'var(--color-positive)' : 'var(--color-warning)'
+})
+
+const donutLabel1 = computed(() => {
+  return selectedDonutMetric.value === 'operaciones' ? 'Ofertas Activas' : 'Disputas Pendientes'
+})
+
+const donutLabel2 = computed(() => {
+  return selectedDonutMetric.value === 'operaciones' ? 'Transacciones Exitosas' : 'Feedback Pendientes'
+})
+
+const donutValue1 = computed(() => {
   const o = typeof stats.value.ofertas === 'number' ? stats.value.ofertas : 0
+  const d = typeof stats.value.disputas === 'number' ? stats.value.disputas : 0
+  return selectedDonutMetric.value === 'operaciones' ? o : d
+})
+
+const donutValue2 = computed(() => {
   const t = typeof stats.value.transacciones === 'number' ? stats.value.transacciones : 0
-  return o + t || 1
+  const f = typeof stats.value.feedback === 'number' ? stats.value.feedback : 0
+  return selectedDonutMetric.value === 'operaciones' ? t : f
+})
+
+const totalActiveItems = computed(() => {
+  const v1 = donutValue1.value
+  const v2 = donutValue2.value
+  return v1 + v2 || 1
 })
 
 const dashActive = computed(() => {
-  const o = typeof stats.value.ofertas === 'number' ? stats.value.ofertas : 0
+  const v1 = donutValue1.value
   const total = totalActiveItems.value
-  return (o / total) * 251.3
+  return (v1 / total) * 251.3
 })
 
 const dashCompleted = computed(() => {
-  const t = typeof stats.value.transacciones === 'number' ? stats.value.transacciones : 0
+  const v2 = donutValue2.value
   const total = totalActiveItems.value
-  return (t / total) * 251.3
+  return (v2 / total) * 251.3
 })
 
 onMounted(fetchEstadisticas)
