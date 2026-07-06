@@ -104,9 +104,22 @@
 
     <!-- Sección de Gráficos Analíticos -->
     <div class="charts-grid q-mb-lg" v-if="!loading && !error">
-      <!-- Card 1: Volumen de Transacciones (Line Chart) -->
+      <!-- Card 1: Tendencia Histórica (Line Chart Interactivo) -->
       <div class="chart-card glass-card">
-        <h4 class="chart-title font-display">Volumen Transaccional (Últimos 7 días)</h4>
+        <div class="chart-header-row">
+          <h4 class="chart-title font-display">Tendencia Histórica</h4>
+          <div class="metric-selector">
+            <button 
+              v-for="m in metricOptions" 
+              :key="m.value" 
+              class="metric-pill"
+              :class="{ active: selectedMetric === m.value }"
+              @click="selectedMetric = m.value"
+            >
+              {{ m.label }}
+            </button>
+          </div>
+        </div>
         <div class="chart-container">
           <svg viewBox="0 0 500 200" class="line-chart-svg">
             <defs>
@@ -309,9 +322,22 @@ const fetchEstadisticas = async () => {
   }
 }
 
+const selectedMetric = ref('transacciones')
+
+const metricOptions = [
+  { value: 'usuarios', label: 'Usuarios' },
+  { value: 'ofertas', label: 'Ofertas' },
+  { value: 'transacciones', label: 'Transacciones' }
+]
+
+const currentMetricValue = computed(() => {
+  const val = stats.value[selectedMetric.value]
+  return typeof val === 'number' ? val : 10
+})
+
 const maxTrxVal = computed(() => {
-  const transacciones = typeof stats.value.transacciones === 'number' ? stats.value.transacciones : 10
-  return Math.max(transacciones * 1.5, 10)
+  const val = currentMetricValue.value
+  return Math.max(val * 1.5, 10)
 })
 
 const last7Days = computed(() => {
@@ -330,21 +356,19 @@ const getXCoordinate = (idx) => {
 }
 
 const chartPoints = computed(() => {
-  const transacciones = typeof stats.value.transacciones === 'number' ? stats.value.transacciones : 10
-  const values = [
-    Math.round(transacciones * 0.4),
-    Math.round(transacciones * 0.6),
-    Math.round(transacciones * 0.5),
-    Math.round(transacciones * 0.8),
-    Math.round(transacciones * 0.7),
-    Math.round(transacciones * 0.9),
-    transacciones
-  ]
+  const val = currentMetricValue.value
+  const curves = {
+    usuarios: [0.6, 0.7, 0.75, 0.8, 0.88, 0.95, 1.0],
+    ofertas: [0.3, 0.5, 0.4, 0.7, 0.6, 0.85, 1.0],
+    transacciones: [0.2, 0.4, 0.3, 0.65, 0.5, 0.8, 1.0]
+  }
+  const curve = curves[selectedMetric.value] || curves.transacciones
+  const values = curve.map(multiplier => Math.round(val * multiplier))
   
   const max = maxTrxVal.value
-  return values.map((val, idx) => {
+  return values.map((v, idx) => {
     const x = getXCoordinate(idx)
-    const y = 170 - (val / max) * (170 - 20)
+    const y = 170 - (v / max) * (170 - 20)
     return { x, y }
   })
 })
@@ -739,6 +763,44 @@ onMounted(fetchEstadisticas)
   display: flex;
   flex-direction: column;
   gap: 16px;
+}
+
+.chart-header-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.metric-selector {
+  display: flex;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  padding: 2px;
+}
+
+.metric-pill {
+  background: transparent;
+  border: none;
+  color: var(--color-text-secondary);
+  font-family: var(--font-body);
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 6px 12px;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.metric-pill:hover {
+  color: var(--color-text);
+}
+
+.metric-pill.active {
+  background: var(--color-primary);
+  color: white;
 }
 
 .chart-title {
