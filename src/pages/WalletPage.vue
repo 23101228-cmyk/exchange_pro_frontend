@@ -431,12 +431,12 @@ const typeLabel = tipo => {
 
 const typeIcon = tipo => {
   const icons = { 
-    RECARGA: 'arrow_downward', 
-    RETIRO: 'arrow_upward', 
+    RECARGA: 'arrow_upward', 
+    RETIRO: 'arrow_downward', 
     COMPRA_VENTA: 'swap_horiz', 
     PAGO_WALLET: 'payment',
-    TRANSFERENCIA_ENTRADA: 'arrow_downward',
-    TRANSFERENCIA_SALIDA: 'arrow_upward'
+    TRANSFERENCIA_ENTRADA: 'arrow_upward',
+    TRANSFERENCIA_SALIDA: 'arrow_downward'
   }
   return icons[tipo] || 'circle'
 }
