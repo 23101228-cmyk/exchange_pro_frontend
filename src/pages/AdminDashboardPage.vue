@@ -139,11 +139,54 @@
             <text x="30" y="124" fill="rgba(255,255,255,0.4)" font-size="10" text-anchor="end" class="font-mono">{{ Math.round(maxTrxVal * 0.3) }}</text>
             <text x="30" y="174" fill="rgba(255,255,255,0.4)" font-size="10" text-anchor="end" class="font-mono">0</text>
 
+            <!-- Nombres de los Ejes -->
+            <text x="40" y="12" fill="rgba(255,255,255,0.35)" font-size="8" font-weight="700" letter-spacing="0.05em" text-anchor="start">↑ CANTIDAD</text>
+            <text x="480" y="185" fill="rgba(255,255,255,0.35)" font-size="8" font-weight="700" letter-spacing="0.05em" text-anchor="end">TIEMPO (DÍAS) →</text>
+
             <path :d="areaPath" fill="url(#chart-grad)" />
             <path :d="linePath" fill="none" :stroke="metricColor" stroke-width="3" stroke-linecap="round" />
             <circle v-for="(pt, idx) in chartPoints" :key="idx" :cx="pt.x" :cy="pt.y" r="5" :fill="metricColor" stroke="var(--color-bg)" stroke-width="2" />
 
-            <text v-for="(day, idx) in last7Days" :key="idx" :x="getXCoordinate(idx)" y="192" fill="rgba(255,255,255,0.4)" font-size="10" text-anchor="middle" class="font-mono">
+            <!-- Zonas de Hover transparentes para facilitar la interacción táctil y de mouse -->
+            <circle 
+              v-for="(pt, idx) in chartPoints" 
+              :key="'hover-' + idx" 
+              :cx="pt.x" 
+              :cy="pt.y" 
+              r="15" 
+              fill="transparent" 
+              style="cursor: pointer"
+              @mouseover="activePointIndex = idx"
+              @mouseleave="activePointIndex = null"
+              @click="activePointIndex = idx"
+            />
+
+            <!-- Burbuja emergente (Tooltip) con el valor del punto -->
+            <g v-if="activePointIndex !== null" style="pointer-events: none">
+              <rect 
+                :x="chartPoints[activePointIndex].x - 25" 
+                :y="chartPoints[activePointIndex].y - 32" 
+                width="50" 
+                height="20" 
+                rx="5" 
+                fill="rgba(15, 23, 42, 0.95)" 
+                stroke="var(--color-border)" 
+                stroke-width="1.5"
+              />
+              <text 
+                :x="chartPoints[activePointIndex].x" 
+                :y="chartPoints[activePointIndex].y - 19" 
+                fill="white" 
+                font-size="10" 
+                font-weight="700" 
+                text-anchor="middle"
+                class="font-mono"
+              >
+                {{ chartPoints[activePointIndex].value }}
+              </text>
+            </g>
+
+            <text v-for="(day, idx) in last7Days" :key="idx" :x="getXCoordinate(idx)" y="185" fill="rgba(255,255,255,0.4)" font-size="10" text-anchor="middle" class="font-mono">
               {{ day }}
             </text>
           </svg>
@@ -341,6 +384,7 @@ const fetchEstadisticas = async () => {
 }
 
 const selectedMetric = ref('transacciones')
+const activePointIndex = ref(null)
 
 const metricOptions = [
   { value: 'usuarios', label: 'Usuarios' },
@@ -402,7 +446,7 @@ const chartPoints = computed(() => {
   return values.map((v, idx) => {
     const x = getXCoordinate(idx)
     const y = 170 - (v / max) * (170 - 20)
-    return { x, y }
+    return { x, y, value: v }
   })
 })
 
