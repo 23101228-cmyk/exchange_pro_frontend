@@ -512,5 +512,6 @@ const adminLinks = computed(() => [
 .page-container {
   min-height: 100vh;
   background: var(--color-bg);
+  padding-bottom: 88px;
 }
 </style>
